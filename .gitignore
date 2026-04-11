@@ -2,3 +2,24 @@ Claude.md
 CLAUDE.md
 .env
 
+# Python virtual environments
+venv/
+backend/venv/
+*/venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Database
+*.db
+*.sqlite
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+

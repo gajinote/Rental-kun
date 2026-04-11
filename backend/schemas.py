@@ -38,6 +38,14 @@ class PartyCreate(PartyBase):
     pass
 
 
+class PartyUpdate(BaseModel):
+    party_type: Optional[str] = None
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    note: Optional[str] = None
+
+
 class PartyResponse(PartyBase):
     party_id: int
 
@@ -73,6 +81,14 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     pass
+
+
+class UserUpdate(BaseModel):
+    display_name: Optional[str] = None
+    dept: Optional[str] = None
+    email: Optional[str] = None
+    role: Optional[str] = None
+    party_id: Optional[int] = None
 
 
 class UserResponse(UserBase):

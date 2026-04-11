@@ -1,8 +1,9 @@
 """FastAPI application entry point"""
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from config import settings
 from database import engine, Base
+from auth import verify_api_key
 
 # Import routers
 from app.routers import loans, equipment, users, parties
@@ -44,11 +45,31 @@ async def root():
     }
 
 
-# Include routers
-app.include_router(loans.router, prefix="/api/loans", tags=["Loans"])
-app.include_router(equipment.router, prefix="/api/equipment", tags=["Equipment"])
-app.include_router(users.router, prefix="/api/users", tags=["Users"])
-app.include_router(parties.router, prefix="/api/parties", tags=["Parties"])
+# Include routers with authentication
+app.include_router(
+    loans.router,
+    prefix="/api/loans",
+    tags=["Loans"],
+    dependencies=[Depends(verify_api_key)],
+)
+app.include_router(
+    equipment.router,
+    prefix="/api/equipment",
+    tags=["Equipment"],
+    dependencies=[Depends(verify_api_key)],
+)
+app.include_router(
+    users.router,
+    prefix="/api/users",
+    tags=["Users"],
+    dependencies=[Depends(verify_api_key)],
+)
+app.include_router(
+    parties.router,
+    prefix="/api/parties",
+    tags=["Parties"],
+    dependencies=[Depends(verify_api_key)],
+)
 
 
 if __name__ == "__main__":
