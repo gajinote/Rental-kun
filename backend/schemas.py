@@ -138,7 +138,11 @@ class LoanReservationBase(BaseModel):
 
 
 class LoanReservationCreate(LoanReservationBase):
-    pass
+    reserved_by_user_id: int
+
+
+class LoanReservationUpdate(BaseModel):
+    reserve_status: str  # 'provisional', 'confirmed', 'cancelled'
 
 
 class LoanReservationResponse(LoanReservationBase):
