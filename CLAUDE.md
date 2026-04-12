@@ -25,10 +25,16 @@
   - ✅ `UserUpdate`, `PartyUpdate` スキーマ追加
   - ✅ `.gitignore` 更新（venv, __pycache__, *.db等を無視）
 
+- **Reservations（仮押さえ）エンドポイント追加** ✨ (2026-04-12 完了)
+  - ✅ 5つの CRUD エンドポイント実装
+  - ✅ 仮押さえ競合防止ロジック（同一 item_id + 期間重複チェック）
+  - ✅ `LoanReservationCreate` に `reserved_by_user_id` を追加
+  - ✅ `LoanReservationUpdate` スキーマ追加
+  - ✅ DELETE は論理削除（status → 'cancelled'）
+
 ### 開発予定 🔜
 
-- 不足エンドポイント追加（Reservations, Actions, Extensions, Maintenance）
-- 仮押さえ競合防止の実装
+- 不足エンドポイント追加（Actions, Extensions, Maintenance）
 - 承認ワークフロー
 - 延長申請処理
 - テストスイート
@@ -108,7 +114,8 @@ rental-kun/
     │       ├── loans.py            # 貸出API（CRUD + PUT/DELETE）
     │       ├── equipment.py        # 機材API（CRUD + PUT/DELETE）
     │       ├── users.py            # ユーザAPI（CRUD + PUT/DELETE）
-    │       └── parties.py          # 相手先API（CRUD + PUT/DELETE）
+    │       ├── parties.py          # 相手先API（CRUD + PUT/DELETE）
+    │       └── reservations.py     # 仮押さえAPI（競合防止付き）
     │
     └── tests/                      # テスト（予定）
 ```
@@ -191,20 +198,26 @@ API_KEY が未設定の場合、認証はスキップされます（開発便宜
 
 #### 実装済み CRUD エンドポイント一覧
 
-| リソース | GET | GET/{id} | POST | PUT | DELETE |
-|---------|-----|----------|------|-----|--------|
-| `/loans` | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `/equipment/items` | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `/users` | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `/parties` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| リソース | GET | GET/{id} | POST | PUT | DELETE | 備考 |
+|---------|-----|----------|------|-----|--------|------|
+| `/loans` | ✅ | ✅ | ✅ | ✅ | ✅ | 貸出案件 |
+| `/equipment/items` | ✅ | ✅ | ✅ | ✅ | ✅ | 機材個体 |
+| `/users` | ✅ | ✅ | ✅ | ✅ | ✅ | ユーザ |
+| `/parties` | ✅ | ✅ | ✅ | ✅ | ✅ | 相手先 |
+| `/loans/{loan_id}/reservations` | ✅ | ✅ | ✅ | ✅ | ✅ | 仮押さえ（競合防止） |
+
+#### Reservations（仮押さえ）エンドポイントの特徴
+
+- **競合防止ロジック**: 同一 item_id で provisional/confirmed、かつ期間が重複する予約を検出
+- **409 Conflict エラー**: `"Item already reserved for this period"`
+- **論理削除**: DELETE は status を 'cancelled' に変更（監査ログ保持）
+- **自動フィールド**: `reserved_dt` はサーバー側で UTC ISO 8601 形式で自動生成
 
 **次のステップ**（優先順位）:
-1. 🔜 Reservations エンドポイント追加（仮押さえ管理）
-2. 🔜 Actions エンドポイント追加（アクション履歴）
-3. 🔜 Extensions エンドポイント追加（延長申請）
-4. 🔜 Maintenance エンドポイント追加（修理・点検管理）
-5. 🔜 仮押さえ競合防止ロジック実装
-6. 🔜 テストスイート作成
+1. 🔜 Actions エンドポイント追加（アクション履歴）
+2. 🔜 Extensions エンドポイント追加（延長申請）
+3. 🔜 Maintenance エンドポイント追加（修理・点検管理）
+4. 🔜 テストスイート作成
 
 ### 2. フロントエンド開発
 
@@ -304,5 +317,5 @@ npm run dev
 
 ---
 
-**Last Updated**: 2026-04-11  
-**Status**: 🚀 バックエンド CRUD 実装完了 + API キー認証実装
+**Last Updated**: 2026-04-12  
+**Status**: 🚀 Reservations エンドポイント完成（競合防止ロジック付き）
