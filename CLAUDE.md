@@ -32,9 +32,15 @@
   - ✅ `LoanReservationUpdate` スキーマ追加
   - ✅ DELETE は論理削除（status → 'cancelled'）
 
+- **Loan Actions（アクション履歴）エンドポイント追加** ✨ (2026-04-13 完了)
+  - ✅ 3つのエンドポイント実装（POST/GET のみ - 履歴追記のみ）
+  - ✅ `action_dt` はサーバー自動生成（UTC ISO 8601）
+  - ✅ `LoanActionCreate` スキーマをサーバー生成フィールド対応に修正
+  - ✅ 親リソース（Loan）存在確認を実装
+
 ### 開発予定 🔜
 
-- 不足エンドポイント追加（Actions, Extensions, Maintenance）
+- 不足エンドポイント追加（Extensions, Maintenance）
 - 承認ワークフロー
 - 延長申請処理
 - テストスイート
@@ -115,7 +121,8 @@ rental-kun/
     │       ├── equipment.py        # 機材API（CRUD + PUT/DELETE）
     │       ├── users.py            # ユーザAPI（CRUD + PUT/DELETE）
     │       ├── parties.py          # 相手先API（CRUD + PUT/DELETE）
-    │       └── reservations.py     # 仮押さえAPI（競合防止付き）
+    │       ├── reservations.py     # 仮押さえAPI（競合防止付き）
+    │       └── loan_actions.py     # アクション履歴API（追記のみ）
     │
     └── tests/                      # テスト（予定）
 ```
@@ -205,6 +212,7 @@ API_KEY が未設定の場合、認証はスキップされます（開発便宜
 | `/users` | ✅ | ✅ | ✅ | ✅ | ✅ | ユーザ |
 | `/parties` | ✅ | ✅ | ✅ | ✅ | ✅ | 相手先 |
 | `/loans/{loan_id}/reservations` | ✅ | ✅ | ✅ | ✅ | ✅ | 仮押さえ（競合防止） |
+| `/loans/{loan_id}/actions` | ✅ | ✅ | ✅ | - | - | アクション履歴（追記のみ） |
 
 #### Reservations（仮押さえ）エンドポイントの特徴
 
@@ -213,11 +221,17 @@ API_KEY が未設定の場合、認証はスキップされます（開発便宜
 - **論理削除**: DELETE は status を 'cancelled' に変更（監査ログ保持）
 - **自動フィールド**: `reserved_dt` はサーバー側で UTC ISO 8601 形式で自動生成
 
+#### Loan Actions（アクション履歴）エンドポイントの特徴
+
+- **追記のみ**: POST（記録）と GET（参照）のみ、更新・削除不可
+- **履歴保全**: 監査ログの信頼性を確保
+- **自動日時生成**: `action_dt` はサーバー側で UTC ISO 8601 形式で自動生成
+- **スコープ保護**: Loan が存在しない場合は 404 を返す
+
 **次のステップ**（優先順位）:
-1. 🔜 Actions エンドポイント追加（アクション履歴）
-2. 🔜 Extensions エンドポイント追加（延長申請）
-3. 🔜 Maintenance エンドポイント追加（修理・点検管理）
-4. 🔜 テストスイート作成
+1. 🔜 Extensions エンドポイント追加（延長申請）
+2. 🔜 Maintenance エンドポイント追加（修理・点検管理）
+3. 🔜 テストスイート作成
 
 ### 2. フロントエンド開発
 
@@ -317,5 +331,5 @@ npm run dev
 
 ---
 
-**Last Updated**: 2026-04-12  
-**Status**: 🚀 Reservations エンドポイント完成（競合防止ロジック付き）
+**Last Updated**: 2026-04-13  
+**Status**: 🚀 Loan Actions エンドポイント完成（追記のみ・自動日時生成）

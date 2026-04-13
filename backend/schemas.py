@@ -215,13 +215,20 @@ class LoanActionBase(BaseModel):
     note: Optional[str] = None
 
 
-class LoanActionCreate(LoanActionBase):
+class LoanActionCreate(BaseModel):
+    action_type: str
     actor_user_id: int
+    note: Optional[str] = None
+    # action_dt はサーバーサイドで自動生成
 
 
-class LoanActionResponse(LoanActionCreate):
+class LoanActionResponse(BaseModel):
     action_id: int
     loan_id: int
+    action_type: str
+    action_dt: str
+    actor_user_id: int
+    note: Optional[str] = None
 
     class Config:
         from_attributes = True
