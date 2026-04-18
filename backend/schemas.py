@@ -242,11 +242,13 @@ class LoanExtensionBase(BaseModel):
 
 class LoanExtensionCreate(LoanExtensionBase):
     requested_by_user_id: int
-    requested_dt: str  # ISO 8601
+    # requested_dt はサーバーサイドで自動生成
 
 
 class LoanExtensionUpdate(BaseModel):
-    status: str
+    status: str  # '承認' or '却下'
+    approved_by_user_id: Optional[int] = None  # 承認時に指定
+    # approved_dt はサーバーサイドで自動生成
 
 
 class LoanExtensionResponse(LoanExtensionBase):
