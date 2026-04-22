@@ -50,9 +50,13 @@
   - ✅ `/api/maintenance/blocks` - 修理不可期間 CRUD（物理削除）
   - ✅ `item_id` クエリパラメータで絞り込み可能
 
+- **テストスイート作成** ✨ (2026-04-22 完了)
+  - ✅ pytest + httpx + FastAPI TestClient（インメモリ SQLite）
+  - ✅ 77テスト全通過（全エンドポイント対象）
+  - ✅ CRUD ハッピーパス + 404 / 競合（409）/ 論理削除検証
+
 ### 開発予定 🔜
 
-- テストスイート
 - フロントエンド（React + TypeScript + Vite）
 - Docker化・デプロイメント
 
