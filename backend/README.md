@@ -9,20 +9,32 @@ backend/
 ├── main.py              # FastAPI application entry point
 ├── config.py            # Configuration management
 ├── database.py          # Database setup and session management
-├── models.py            # SQLAlchemy ORM models
+├── models.py            # SQLAlchemy ORM models (all 13 tables)
 ├── schemas.py           # Pydantic schemas for validation
-├── app/
-│   ├── __init__.py
-│   └── routers/         # API endpoint definitions
-│       ├── __init__.py
-│       ├── loans.py
-│       ├── equipment.py
-│       ├── users.py
-│       └── parties.py
-├── tests/               # Unit and integration tests
+├── auth.py              # API key authentication (X-API-Key)
 ├── requirements.txt     # Python dependencies
 ├── .env.example         # Environment variables template
-└── README.md            # This file
+├── app/
+│   ├── __init__.py
+│   └── routers/
+│       ├── loans.py            # Loan CRUD
+│       ├── equipment.py        # Equipment CRUD
+│       ├── users.py            # User CRUD
+│       ├── parties.py          # Party CRUD
+│       ├── reservations.py     # Reservation CRUD (conflict prevention)
+│       ├── loan_actions.py     # Loan action history (append-only)
+│       ├── loan_extensions.py  # Loan extension requests (approval workflow)
+│       └── maintenance.py      # Maintenance tickets & blocks
+└── tests/
+    ├── conftest.py             # Shared fixtures (in-memory SQLite)
+    ├── test_users.py
+    ├── test_parties.py
+    ├── test_equipment.py
+    ├── test_loans.py
+    ├── test_reservations.py
+    ├── test_loan_actions.py
+    ├── test_loan_extensions.py
+    └── test_maintenance.py
 ```
 
 ## Setup
@@ -33,10 +45,10 @@ backend/
 cd backend
 python -m venv venv
 
-# Activate (Linux/Mac)
+# Linux/Mac
 source venv/bin/activate
 
-# Activate (Windows)
+# Windows
 venv\Scripts\activate
 ```
 
@@ -71,95 +83,71 @@ The API will be available at: http://localhost:8000
 - **Alternative docs (ReDoc)**: http://localhost:8000/redoc
 - **Health check**: http://localhost:8000/health
 
-## Database
+## Authentication
 
-SQLite database file will be created as `rental_kun.db` in the current directory.
+API key authentication via `X-API-Key` header (optional).
 
-### Initialize database
-
-The database schema is created automatically on first run via `Base.metadata.create_all()`.
-
-To manually initialize with the schema:
-
+Set in `.env`:
 ```bash
-python -c "from database import Base, engine; Base.metadata.create_all(engine)"
+API_KEY=your-secret-key-here
 ```
 
-Or use the SQL schema file:
+If `API_KEY` is not set, authentication is skipped (development mode).
+
+```bash
+curl -H "X-API-Key: your-secret-key-here" http://localhost:8000/api/users/
+```
+
+## API Endpoints
+
+| Resource | GET | GET/{id} | POST | PUT | DELETE | Notes |
+|----------|-----|----------|------|-----|--------|-------|
+| `/api/loans/` | ✅ | ✅ | ✅ | ✅ | ✅ | 貸出案件 |
+| `/api/equipment/items/` | ✅ | ✅ | ✅ | ✅ | ✅ | 機材個体 |
+| `/api/users/` | ✅ | ✅ | ✅ | ✅ | ✅ | ユーザ |
+| `/api/parties/` | ✅ | ✅ | ✅ | ✅ | ✅ | 相手先 |
+| `/api/loans/{loan_id}/reservations` | ✅ | ✅ | ✅ | ✅ | ✅ | 仮押さえ（競合防止・論理削除） |
+| `/api/loans/{loan_id}/actions` | ✅ | ✅ | ✅ | — | — | アクション履歴（追記のみ） |
+| `/api/loans/{loan_id}/extensions` | ✅ | ✅ | ✅ | ✅ | ✅ | 延長申請（承認ワークフロー・論理削除） |
+| `/api/maintenance/tickets` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理/点検チケット（論理削除） |
+| `/api/maintenance/blocks` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理不可期間（物理削除） |
+
+### Notable behaviors
+
+- **Reservation conflict prevention**: `POST /api/loans/{loan_id}/reservations` returns `409 Conflict` if the same `item_id` is already reserved (provisional/confirmed) for an overlapping period.
+- **Loan action history**: append-only — no PUT or DELETE endpoints.
+- **Extension approval**: `PUT` with `status: "承認"` auto-generates `approved_dt` on the server. `status: "却下"` leaves it null.
+- **Logical deletes**: reservations (`cancelled`), extensions (`取消`), maintenance tickets (`取消`) are soft-deleted. Maintenance blocks are hard-deleted.
+
+## Database
+
+SQLite database file is created as `rental_kun.db` in the current directory (ignored by git).
+
+The schema is created automatically on startup via `Base.metadata.create_all()`.
+
+To manually initialize using the SQL schema file:
 
 ```bash
 sqlite3 rental_kun.db < ../schema.sql
 ```
 
-## API Endpoints (To be implemented)
-
-### Loans
-- `GET /api/loans` - List loans
-- `GET /api/loans/{loan_id}` - Get loan details
-- `POST /api/loans` - Create new loan
-- `PUT /api/loans/{loan_id}` - Update loan
-- `DELETE /api/loans/{loan_id}` - Cancel loan
-
-### Equipment
-- `GET /api/equipment` - List equipment items
-- `GET /api/equipment/{item_id}` - Get equipment details
-- `POST /api/equipment` - Add new equipment item
-- `PUT /api/equipment/{item_id}` - Update equipment
-- `DELETE /api/equipment/{item_id}` - Remove equipment
-
-### Users
-- `GET /api/users` - List users
-- `GET /api/users/{user_id}` - Get user details
-- `POST /api/users` - Create new user
-- `PUT /api/users/{user_id}` - Update user
-
-### Parties
-- `GET /api/parties` - List parties
-- `POST /api/parties` - Create new party
-
-## Development
-
-### Database Models
-
-Models are defined in `models.py` using SQLAlchemy ORM. Each model corresponds to a table in the database.
-
-### API Schemas
-
-Request/response validation is handled by Pydantic schemas in `schemas.py`.
-
-### Adding new endpoints
-
-1. Create a new router file in `app/routers/`
-2. Define routes using `@router.get()`, `@router.post()`, etc.
-3. Include the router in `main.py`: `app.include_router(router)`
-
-Example:
-
-```python
-# app/routers/loans.py
-from fastapi import APIRouter, Depends
-from database import get_db
-
-router = APIRouter()
-
-@router.get("/")
-async def list_loans(db = Depends(get_db)):
-    loans = db.query(Loan).all()
-    return loans
-```
-
 ## Testing
 
-Tests are organized in the `tests/` directory.
-
 ```bash
-# Run tests with pytest
-pytest tests/
+# Run all tests
+pytest tests/ -v
+
+# Run a specific file
+pytest tests/test_loans.py -v
 ```
+
+77 tests covering all endpoints: CRUD happy paths, 404 errors, conflict detection (409), logical vs physical delete behavior.
+
+Tests use an in-memory SQLite database (`StaticPool`) and FastAPI's `TestClient` — no external dependencies required.
 
 ## Notes
 
-- SQLite is suitable for 5-50 concurrent users with proper async handling
+- SQLite is suitable for 5–50 concurrent users with proper async handling
 - For production with higher concurrency, consider migrating to PostgreSQL
-- CORS is currently open to all origins; restrict in production
-- Database file is created locally; consider backup strategy for important data
+- CORS is currently open to all origins (`*`); restrict in production
+- `datetime.utcnow()` deprecation warnings are present — safe to ignore until Python 3.12+ migration
