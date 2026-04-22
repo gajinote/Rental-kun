@@ -6,7 +6,7 @@ from database import engine, Base
 from auth import verify_api_key
 
 # Import routers
-from app.routers import loans, equipment, users, parties, reservations, loan_actions, loan_extensions
+from app.routers import loans, equipment, users, parties, reservations, loan_actions, loan_extensions, maintenance
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -86,6 +86,14 @@ app.include_router(
     loan_extensions.router,
     prefix="/api/loans",
     tags=["Loan Extensions"],
+    dependencies=[Depends(verify_api_key)],
+)
+
+
+app.include_router(
+    maintenance.router,
+    prefix="/api/maintenance",
+    tags=["Maintenance"],
     dependencies=[Depends(verify_api_key)],
 )
 

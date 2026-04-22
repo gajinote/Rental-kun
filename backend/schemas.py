@@ -296,6 +296,30 @@ class MaintenanceTicketResponse(MaintenanceTicketBase):
         from_attributes = True
 
 
+class MaintenanceBlockBase(BaseModel):
+    item_id: int
+    start_dt: str  # ISO 8601
+    end_dt: str    # ISO 8601
+    reason: Optional[str] = None
+
+
+class MaintenanceBlockCreate(MaintenanceBlockBase):
+    pass
+
+
+class MaintenanceBlockUpdate(BaseModel):
+    start_dt: Optional[str] = None
+    end_dt: Optional[str] = None
+    reason: Optional[str] = None
+
+
+class MaintenanceBlockResponse(MaintenanceBlockBase):
+    block_id: int
+
+    class Config:
+        from_attributes = True
+
+
 # ============================================================================
 # Error Response
 # ============================================================================

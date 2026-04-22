@@ -45,9 +45,13 @@
   - ✅ `approved_by_user_id` はリクエストボディから取得
   - ✅ DELETE は論理削除（status → '取消'）
 
+- **Maintenanceエンドポイント追加** ✨ (2026-04-22 完了)
+  - ✅ `/api/maintenance/tickets` - 修理/点検チケット CRUD（論理削除: status → '取消'）
+  - ✅ `/api/maintenance/blocks` - 修理不可期間 CRUD（物理削除）
+  - ✅ `item_id` クエリパラメータで絞り込み可能
+
 ### 開発予定 🔜
 
-- 不足エンドポイント追加（Maintenance）
 - テストスイート
 - フロントエンド（React + TypeScript + Vite）
 - Docker化・デプロイメント
@@ -128,7 +132,8 @@ rental-kun/
     │       ├── parties.py          # 相手先API（CRUD + PUT/DELETE）
     │       ├── reservations.py     # 仮押さえAPI（競合防止付き）
     │       ├── loan_actions.py     # アクション履歴API（追記のみ）
-│       └── loan_extensions.py  # 延長申請API（承認ワークフロー付き）
+│       ├── loan_extensions.py  # 延長申請API（承認ワークフロー付き）
+│       └── maintenance.py      # メンテナンスAPI（チケット・ブロック期間）
     │
     └── tests/                      # テスト（予定）
 ```
@@ -220,6 +225,8 @@ API_KEY が未設定の場合、認証はスキップされます（開発便宜
 | `/loans/{loan_id}/reservations` | ✅ | ✅ | ✅ | ✅ | ✅ | 仮押さえ（競合防止） |
 | `/loans/{loan_id}/actions` | ✅ | ✅ | ✅ | - | - | アクション履歴（追記のみ） |
 | `/loans/{loan_id}/extensions` | ✅ | ✅ | ✅ | ✅ | ✅ | 延長申請（承認ワークフロー付き） |
+| `/maintenance/tickets` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理/点検チケット（論理削除） |
+| `/maintenance/blocks` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理不可期間（物理削除） |
 
 #### Reservations（仮押さえ）エンドポイントの特徴
 
@@ -236,8 +243,7 @@ API_KEY が未設定の場合、認証はスキップされます（開発便宜
 - **スコープ保護**: Loan が存在しない場合は 404 を返す
 
 **次のステップ**（優先順位）:
-1. 🔜 Maintenance エンドポイント追加（修理・点検管理）
-2. 🔜 テストスイート作成
+1. 🔜 テストスイート作成
 
 ### 2. フロントエンド開発
 
