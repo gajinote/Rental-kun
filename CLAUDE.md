@@ -136,8 +136,8 @@ rental-kun/
     │       ├── parties.py          # 相手先API（CRUD + PUT/DELETE）
     │       ├── reservations.py     # 仮押さえAPI（競合防止付き）
     │       ├── loan_actions.py     # アクション履歴API（追記のみ）
-│       ├── loan_extensions.py  # 延長申請API（承認ワークフロー付き）
-│       └── maintenance.py      # メンテナンスAPI（チケット・ブロック期間）
+    │       ├── loan_extensions.py  # 延長申請API（承認ワークフロー付き）
+    │       └── maintenance.py      # メンテナンスAPI（チケット・ブロック期間）
     │
     └── tests/                      # テスト（予定）
 ```
