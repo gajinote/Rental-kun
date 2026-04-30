@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
 from models import EquipmentItem, EquipmentType
-from schemas import EquipmentItemCreate, EquipmentItemUpdate, EquipmentItemResponse, EquipmentTypeResponse
+from schemas import EquipmentItemCreate, EquipmentItemUpdate, EquipmentItemResponse, EquipmentTypeCreate, EquipmentTypeUpdate, EquipmentTypeResponse
 
 router = APIRouter()
 
@@ -85,3 +85,61 @@ async def list_equipment_types(
     """List all equipment types"""
     types = db.query(EquipmentType).all()
     return types
+
+
+@router.get("/types/{type_id}", response_model=EquipmentTypeResponse)
+async def get_equipment_type(
+    type_id: int,
+    db: Session = Depends(get_db),
+):
+    """Get equipment type by ID"""
+    t = db.query(EquipmentType).filter(EquipmentType.type_id == type_id).first()
+    if not t:
+        raise HTTPException(status_code=404, detail="Equipment type not found")
+    return t
+
+
+@router.post("/types", response_model=EquipmentTypeResponse, status_code=201)
+async def create_equipment_type(
+    data: EquipmentTypeCreate,
+    db: Session = Depends(get_db),
+):
+    """Create a new equipment type"""
+    db_type = EquipmentType(**data.model_dump())
+    db.add(db_type)
+    db.commit()
+    db.refresh(db_type)
+    return db_type
+
+
+@router.put("/types/{type_id}", response_model=EquipmentTypeResponse)
+async def update_equipment_type(
+    type_id: int,
+    data: EquipmentTypeUpdate,
+    db: Session = Depends(get_db),
+):
+    """Update equipment type"""
+    db_type = db.query(EquipmentType).filter(EquipmentType.type_id == type_id).first()
+    if not db_type:
+        raise HTTPException(status_code=404, detail="Equipment type not found")
+    for key, value in data.model_dump(exclude_unset=True).items():
+        setattr(db_type, key, value)
+    db.commit()
+    db.refresh(db_type)
+    return db_type
+
+
+@router.delete("/types/{type_id}")
+async def delete_equipment_type(
+    type_id: int,
+    db: Session = Depends(get_db),
+):
+    """Delete equipment type (rejected if items reference it)"""
+    db_type = db.query(EquipmentType).filter(EquipmentType.type_id == type_id).first()
+    if not db_type:
+        raise HTTPException(status_code=404, detail="Equipment type not found")
+    if db.query(EquipmentItem).filter(EquipmentItem.type_id == type_id).first():
+        raise HTTPException(status_code=409, detail="Cannot delete type with existing equipment items")
+    db.delete(db_type)
+    db.commit()
+    return {"status": "success"}

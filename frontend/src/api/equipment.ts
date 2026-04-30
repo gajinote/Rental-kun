@@ -11,4 +11,7 @@ export const equipmentApi = {
 
 export const equipmentTypesApi = {
   getAll: () => client.get<EquipmentType[]>('/api/equipment/types').then(r => r.data),
+  create: (data: Omit<EquipmentType, 'type_id'>) => client.post<EquipmentType>('/api/equipment/types', data).then(r => r.data),
+  update: (id: number, data: Partial<Omit<EquipmentType, 'type_id'>>) => client.put<EquipmentType>(`/api/equipment/types/${id}`, data).then(r => r.data),
+  delete: (id: number) => client.delete(`/api/equipment/types/${id}`),
 }

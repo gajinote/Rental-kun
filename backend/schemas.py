@@ -19,6 +19,13 @@ class EquipmentTypeCreate(EquipmentTypeBase):
     pass
 
 
+class EquipmentTypeUpdate(BaseModel):
+    type_name: Optional[str] = None
+    maker: Optional[str] = None
+    model: Optional[str] = None
+    spec: Optional[str] = None
+
+
 class EquipmentTypeResponse(EquipmentTypeBase):
     type_id: int
 

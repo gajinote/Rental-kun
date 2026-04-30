@@ -8,8 +8,12 @@ import Button from '../components/ui/Button'
 import Modal from '../components/ui/Modal'
 import EquipmentCreateForm from '../components/equipment/EquipmentCreateForm'
 import EquipmentEditForm from '../components/equipment/EquipmentEditForm'
+import EquipmentTypesTab from '../components/equipment/EquipmentTypesTab'
+
+type PageTab = 'items' | 'types'
 
 export default function Equipment() {
+  const [pageTab, setPageTab] = useState<PageTab>('items')
   const [items, setItems] = useState<EquipmentItem[]>([])
   const [types, setTypes] = useState<EquipmentType[]>([])
   const [loading, setLoading] = useState(true)
@@ -23,6 +27,11 @@ export default function Equipment() {
   const [editTarget, setEditTarget] = useState<EquipmentItem | null>(null)
 
   const typeMap = useMemo(() => new Map(types.map(t => [t.type_id, t])), [types])
+  const itemCountByType = useMemo(() => {
+    const m = new Map<number, number>()
+    items.forEach(i => m.set(i.type_id, (m.get(i.type_id) ?? 0) + 1))
+    return m
+  }, [items])
 
   const load = () =>
     Promise.all([equipmentApi.getAll(), equipmentTypesApi.getAll()])
@@ -101,8 +110,42 @@ export default function Equipment() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-800">機材管理</h2>
-        <Button onClick={() => setShowCreate(true)}>+ 機材登録</Button>
+        {pageTab === 'items' && (
+          <Button onClick={() => setShowCreate(true)}>+ 機材登録</Button>
+        )}
       </div>
+
+      {/* Page tabs */}
+      <div className="flex gap-1 border-b border-gray-200">
+        {([['items', '機材一覧'], ['types', '機材種類']] as [PageTab, string][]).map(([key, label]) => (
+          <button key={key} onClick={() => setPageTab(key)}
+            className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
+              pageTab === key
+                ? 'border-blue-500 text-blue-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            {label}
+            {key === 'types' && (
+              <span className="ml-1.5 rounded-full bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500">
+                {types.length}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* Types tab */}
+      {pageTab === 'types' && (
+        <EquipmentTypesTab
+          types={types}
+          itemCountByType={itemCountByType}
+          onTypesChange={setTypes}
+        />
+      )}
+
+      {/* Items tab content (hidden when types tab active) */}
+      {pageTab === 'items' && (<>
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -267,6 +310,7 @@ export default function Equipment() {
           />
         </Modal>
       )}
+      </>)}
     </div>
   )
 }
