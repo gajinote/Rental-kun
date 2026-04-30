@@ -8,6 +8,7 @@ import Badge from '../components/ui/Badge'
 import Button from '../components/ui/Button'
 import Modal from '../components/ui/Modal'
 import LoanForm from '../components/loans/LoanForm'
+import LoanDetailModal from '../components/loans/LoanDetailModal'
 
 export default function Loans() {
   const [loans, setLoans] = useState<Loan[]>([])
@@ -19,6 +20,7 @@ export default function Loans() {
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterKeyword, setFilterKeyword] = useState('')
   const [showCreate, setShowCreate] = useState(false)
+  const [detailTarget, setDetailTarget] = useState<Loan | null>(null)
 
   const userMap = useMemo(() => new Map(users.map(u => [u.user_id, u])), [users])
   const partyMap = useMemo(() => new Map(parties.map(p => [p.party_id, p])), [parties])
@@ -178,14 +180,23 @@ export default function Loans() {
                         }
                       </td>
                       <td className="px-5 py-3">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDelete(loan)}
-                          className="text-red-400 hover:text-red-600 hover:bg-red-50"
-                        >
-                          削除
-                        </Button>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDetailTarget(loan)}
+                          >
+                            詳細
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDelete(loan)}
+                            className="text-red-400 hover:text-red-600 hover:bg-red-50"
+                          >
+                            削除
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -195,6 +206,20 @@ export default function Loans() {
           </div>
         )}
       </div>
+
+      {/* Detail Modal */}
+      {detailTarget && (
+        <LoanDetailModal
+          loan={detailTarget}
+          users={users}
+          parties={parties}
+          onClose={() => setDetailTarget(null)}
+          onUpdate={updated => {
+            setLoans(prev => prev.map(l => l.loan_id === updated.loan_id ? updated : l))
+            setDetailTarget(updated)
+          }}
+        />
+      )}
 
       {/* Create Modal */}
       {showCreate && (
