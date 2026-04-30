@@ -2,6 +2,14 @@
 // Master Data
 // ============================================================================
 
+export interface AddressLocation {
+  location_id: number
+  name: string
+  kind?: string
+  address?: string
+  note?: string
+}
+
 export interface EquipmentType {
   type_id: number
   type_name: string

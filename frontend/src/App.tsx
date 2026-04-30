@@ -6,6 +6,7 @@ import Equipment from './pages/Equipment'
 import Users from './pages/Users'
 import Parties from './pages/Parties'
 import Maintenance from './pages/Maintenance'
+import Locations from './pages/Locations'
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="users" element={<Users />} />
           <Route path="parties" element={<Parties />} />
           <Route path="maintenance" element={<Maintenance />} />
+          <Route path="locations" element={<Locations />} />
         </Route>
       </Routes>
     </BrowserRouter>

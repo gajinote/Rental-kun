@@ -71,6 +71,13 @@ class AddressLocationCreate(AddressLocationBase):
     pass
 
 
+class AddressLocationUpdate(BaseModel):
+    name: Optional[str] = None
+    kind: Optional[str] = None
+    address: Optional[str] = None
+    note: Optional[str] = None
+
+
 class AddressLocationResponse(AddressLocationBase):
     location_id: int
 
