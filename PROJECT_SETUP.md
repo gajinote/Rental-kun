@@ -1,240 +1,224 @@
-# Rental Kun - Project Setup Complete ✅
+# Rental Kun - Project Setup Guide
 
 ## Overview
 
-You now have a complete **FastAPI backend** project scaffold for the Equipment Rental System.
+**Rental Kun** は備品貸し出し管理 Web アプリ。FastAPI バックエンド + React フロントエンドの構成。
 
-### Project Structure
+---
+
+## プロジェクト構成
 
 ```
 rental-kun/
-├── schema.sql                    # SQLite database schema
-├── 貸出システムDB案.md            # Database design document (Japanese)
-├── PROJECT_SETUP.md             # This file
+├── schema.sql                      # SQLite スキーマ定義
+├── CLAUDE.md                       # 開発ガイド（AI向け）
+├── PROJECT_SETUP.md                # このファイル
+├── 貸出システムDB案.md              # DB設計書
 │
-└── backend/                      # FastAPI application
-    ├── main.py                  # Application entry point
-    ├── config.py                # Configuration management
-    ├── database.py              # Database setup
-    ├── models.py                # SQLAlchemy ORM models (all tables)
-    ├── schemas.py               # Pydantic validation schemas
-    ├── .env.example             # Environment variables template
-    ├── requirements.txt         # Python dependencies
-    ├── README.md                # Backend-specific documentation
-    │
-    ├── app/
-    │   ├── __init__.py
-    │   └── routers/             # API endpoint definitions
-    │       ├── __init__.py
-    │       ├── loans.py         # Loan endpoints (GET, POST, PUT, DELETE)
-    │       ├── equipment.py     # Equipment endpoints
-    │       ├── users.py         # User endpoints
-    │       └── parties.py       # Party endpoints
-    │
-    └── tests/                   # Unit/integration tests (ready for tests)
+├── backend/                        # FastAPI アプリケーション
+│   ├── main.py                     # エントリーポイント
+│   ├── config.py                   # 設定管理
+│   ├── database.py                 # DB接続管理
+│   ├── models.py                   # SQLAlchemy モデル（全13テーブル）
+│   ├── schemas.py                  # Pydantic スキーマ
+│   ├── auth.py                     # API キー認証（X-API-Key）
+│   ├── requirements.txt            # 依存パッケージ
+│   ├── .env.example                # 環境変数テンプレート
+│   ├── venv/                       # Python 仮想環境（git管理外）
+│   ├── rental_kun.db               # SQLite データベース（git管理外）
+│   ├── app/
+│   │   └── routers/
+│   │       ├── loans.py            # 貸出 CRUD
+│   │       ├── equipment.py        # 機材 CRUD
+│   │       ├── users.py            # ユーザ CRUD
+│   │       ├── parties.py          # 相手先 CRUD
+│   │       ├── reservations.py     # 仮押さえ（競合防止・論理削除）
+│   │       ├── loan_actions.py     # アクション履歴（追記のみ）
+│   │       ├── loan_extensions.py  # 延長申請（承認ワークフロー）
+│   │       └── maintenance.py      # 修理チケット・不可期間
+│   └── tests/                      # pytest テストスイート（77テスト）
+│
+└── frontend/                       # React アプリケーション
+    ├── vite.config.ts              # Vite設定（/api プロキシ設定済み）
+    ├── package.json
+    ├── src/
+    │   ├── App.tsx                 # ルーティング定義
+    │   ├── api/
+    │   │   ├── client.ts           # Axios クライアント
+    │   │   ├── loans.ts            # 貸出・仮押さえ・アクション・延長 API
+    │   │   ├── equipment.ts        # 機材 API
+    │   │   ├── users.ts            # ユーザ・相手先 API
+    │   │   └── maintenance.ts      # 修理チケット・不可期間 API
+    │   ├── pages/
+    │   │   ├── Dashboard.tsx       # ダッシュボード ✅
+    │   │   ├── Loans.tsx           # 貸出管理 ✅
+    │   │   ├── Equipment.tsx       # 機材管理 ✅
+    │   │   ├── Users.tsx           # ユーザー管理 ✅
+    │   │   ├── Parties.tsx         # 相手先管理 ✅
+    │   │   └── Maintenance.tsx     # メンテナンス管理 ✅
+    │   ├── components/
+    │   │   ├── layout/             # レイアウト（サイドバー等）
+    │   │   ├── ui/                 # 共通コンポーネント（Button, Modal, Badge 等）
+    │   │   ├── loans/              # 貸出フォーム
+    │   │   └── equipment/          # 機材フォーム
+    │   └── types/                  # TypeScript 型定義・定数
+    └── dist/                       # ビルド成果物（git管理外）
 ```
 
 ---
 
 ## Quick Start
 
-### 1. Install Dependencies
+### バックエンド
 
 ```bash
 cd backend
-python -m venv venv
 
-# On Linux/Mac
-source venv/bin/activate
+# 仮想環境を作成（python3-venv が使えない場合は virtualenv を利用）
+python3 -m venv venv            # 通常の場合
+# または
+~/.local/bin/virtualenv venv    # virtualenv を使う場合（下記参照）
 
-# On Windows
-venv\Scripts\activate
+# 仮想環境を有効化
+source venv/bin/activate        # Linux/Mac
+# venv\Scripts\activate         # Windows
 
+# パッケージをインストール
 pip install -r requirements.txt
-```
 
-### 2. Run Development Server
-
-```bash
+# 開発サーバー起動
 python main.py
 ```
 
-The API will be available at: **http://localhost:8000**
+バックエンドが起動したら:
 
-### 3. Check API Documentation
+| URL | 内容 |
+|-----|------|
+| http://localhost:8000/health | ヘルスチェック |
+| http://localhost:8000/docs | Swagger UI |
+| http://localhost:8000/redoc | ReDoc |
 
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-- **Health Check**: http://localhost:8000/health
+#### python3-venv が使えない環境（Debian/Ubuntu）
 
----
+`python3-venv` パッケージが未インストールの場合、以下の手順で `virtualenv` を使う。
 
-## What's Implemented
-
-✅ **Database Layer**
-- SQLAlchemy ORM models for all 13 tables
-- Database connection and session management
-- Support for all relationships and foreign keys
-
-✅ **API Layer**
-- FastAPI application with CORS middleware
-- 4 main routers: Loans, Equipment, Users, Parties
-- RESTful endpoints with basic CRUD operations
-- Pydantic schemas for validation
-
-✅ **Configuration**
-- Environment-based settings (`.env`)
-- Debug mode support
-- Database URL configuration
-
----
-
-## API Endpoints (Available)
-
-### Health & Info
-- `GET /` - Welcome message
-- `GET /health` - Health check
-
-### Loans
-- `GET /api/loans` - List loans (paginated)
-- `GET /api/loans/{loan_id}` - Get loan details
-- `POST /api/loans` - Create new loan
-- `PUT /api/loans/{loan_id}` - Update loan
-- `DELETE /api/loans/{loan_id}` - Cancel loan
-
-### Equipment
-- `GET /api/equipment/items` - List equipment items (paginated)
-- `GET /api/equipment/items/{item_id}` - Get item details
-- `POST /api/equipment/items` - Add new item
-- `GET /api/equipment/types` - List equipment types
-
-### Users
-- `GET /api/users` - List users (paginated)
-- `GET /api/users/{user_id}` - Get user
-- `POST /api/users` - Create user
-
-### Parties
-- `GET /api/parties` - List parties (paginated)
-- `GET /api/parties/{party_id}` - Get party
-- `POST /api/parties` - Create party
-
----
-
-## Next Steps (Recommended)
-
-### 1. Frontend Setup
 ```bash
-# Create React frontend
-npm create vite@latest frontend -- --template react
+# pip をユーザー領域に取得
+curl -s https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py
+python3 /tmp/get-pip.py --user --break-system-packages
+
+# virtualenv をインストール
+~/.local/bin/pip install --user --break-system-packages virtualenv
+
+# 仮想環境を作成
+~/.local/bin/virtualenv venv
+```
+
+#### Python 3.13 での注意
+
+`requirements.txt` に固定されている `pydantic==2.5.0` は Python 3.13 向けのビルド済み wheel がありません。  
+以下のコマンドでバージョン制約なしに最新互換版をインストールしてください。
+
+```bash
+pip install "fastapi>=0.104" "uvicorn[standard]>=0.24" sqlalchemy \
+    "pydantic>=2.5" "pydantic-settings>=2.1" \
+    python-multipart python-dotenv pytest httpx
+```
+
+---
+
+### フロントエンド
+
+```bash
 cd frontend
 npm install
+npm run dev
 ```
 
-### 2. Add Missing Endpoints
-Implement remaining endpoints for:
-- Loan Reservations (provisional holds, confirmations)
-- Loan Extensions (extension requests and approvals)
-- Loan Actions (audit trail)
-- Maintenance Tickets
-- Equipment Status updates
-- Billing Status History
+フロントエンドは http://localhost:5173 で起動し、`/api/*` リクエストは自動的にバックエンド（port 8000）にプロキシされます。
 
-### 3. Add Business Logic
-- Reservation conflict prevention (check before assigning items)
-- Transaction management for concurrent requests
-- Approval workflow
-- Extension request handling
-
-### 4. Add Tests
-- Unit tests for models and schemas
-- Integration tests for API endpoints
-- Database transaction tests
-
-### 5. Documentation
-- OpenAPI schema export
-- API endpoint documentation
-- Database schema documentation
-- Deployment guide
+> **重要**: フロントエンドを使うにはバックエンドも起動しておく必要があります。
 
 ---
 
-## Technology Stack
+## 実装済み機能
 
-| Layer | Technology | Version |
-|-------|-----------|---------|
-| Framework | FastAPI | 0.104.1 |
-| Server | Uvicorn | 0.24.0 |
-| ORM | SQLAlchemy | 2.0.23 |
-| Validation | Pydantic | 2.5.0 |
-| Database | SQLite | (file-based) |
+### バックエンド ✅
+
+| リソース | GET | GET/{id} | POST | PUT | DELETE | 備考 |
+|---------|-----|----------|------|-----|--------|------|
+| `/api/loans/` | ✅ | ✅ | ✅ | ✅ | ✅ | 貸出案件 |
+| `/api/equipment/items/` | ✅ | ✅ | ✅ | ✅ | ✅ | 機材個体 |
+| `/api/equipment/types/` | ✅ | — | — | — | — | 機材種類（参照のみ） |
+| `/api/users/` | ✅ | ✅ | ✅ | ✅ | ✅ | ユーザ |
+| `/api/parties/` | ✅ | ✅ | ✅ | ✅ | ✅ | 相手先 |
+| `/api/loans/{id}/reservations` | ✅ | ✅ | ✅ | ✅ | ✅ | 仮押さえ（競合防止・論理削除） |
+| `/api/loans/{id}/actions` | ✅ | ✅ | ✅ | — | — | アクション履歴（追記のみ） |
+| `/api/loans/{id}/extensions` | ✅ | ✅ | ✅ | ✅ | ✅ | 延長申請（承認ワークフロー・論理削除） |
+| `/api/maintenance/tickets` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理/点検チケット（論理削除） |
+| `/api/maintenance/blocks` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理不可期間（物理削除） |
+
+テスト: **77テスト全通過**（pytest + httpx + インメモリ SQLite）
+
+### フロントエンド ✅
+
+| ページ | パス | 機能 |
+|--------|------|------|
+| ダッシュボード | `/` | 統計サマリー・最近の貸出 |
+| 貸出管理 | `/loans` | 一覧・検索・フィルタ・新規作成・削除 |
+| 機材管理 | `/equipment` | 一覧・検索・フィルタ・登録・編集・削除 |
+| ユーザー管理 | `/users` | 一覧・検索・フィルタ・登録・編集・削除 |
+| 相手先管理 | `/parties` | 一覧・検索・フィルタ・登録・編集・削除 |
+| メンテナンス管理 | `/maintenance` | チケット・不可期間のタブ別 CRUD |
 
 ---
 
-## Database Notes
+## テスト実行
 
-### SQLite for 5-50 Users
-✅ **Advantages**
-- Zero setup, file-based
-- Fast for read operations
-- Full transaction support
-- Easy backups
-
-⚠️ **Considerations**
-- Single-threaded write operations (locked per transaction)
-- FastAPI async handles this well with multiple workers
-- Can migrate to PostgreSQL later (schema-compatible)
-
-### Initialize Database
 ```bash
-# Automatic on first run, or manually:
-python -c "from database import Base, engine; Base.metadata.create_all(engine)"
+cd backend
+source venv/bin/activate
+pytest tests/ -v
 ```
 
 ---
 
-## Development Tips
+## 環境変数
 
-### Add New API Endpoint
-1. Define schema in `schemas.py`
-2. Create route in `app/routers/*.py`
-3. Include router in `main.py`
+`backend/.env.example` をコピーして `.env` を作成:
 
-Example:
-```python
-# In app/routers/loans.py
-@router.post("/reservations", response_model=LoanReservationResponse)
-async def create_reservation(
-    reservation: LoanReservationCreate,
-    db: Session = Depends(get_db),
-):
-    db_res = LoanReservation(**reservation.dict())
-    db.add(db_res)
-    db.commit()
-    db.refresh(db_res)
-    return db_res
+```bash
+cp backend/.env.example backend/.env
 ```
 
-### Environment Variables
-Copy `.env.example` to `.env` and customize:
-```bash
+主な設定項目:
+
+```env
 DATABASE_URL=sqlite:///./rental_kun.db
 DEBUG=True
-```
-
-### Run with Auto-reload
-```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+APP_TITLE=Rental Kun
+APP_VERSION=0.1.0
+# API_KEY=your-secret-key   # 未設定の場合、認証スキップ（開発用）
 ```
 
 ---
 
-## Questions or Issues?
+## 技術スタック
 
-Refer to:
-- `backend/README.md` - Backend-specific documentation
-- `schema.sql` - Database schema with comments
-- `貸出システムDB案.md` - Database design (Japanese)
+| 層 | 技術 | 役割 |
+|----|------|------|
+| **API** | FastAPI + Uvicorn | 非同期 Web フレームワーク |
+| **ORM** | SQLAlchemy 2.x | DB操作 |
+| **Validation** | Pydantic v2 | リクエスト・レスポンス検証 |
+| **Database** | SQLite | 開発用（本番は PostgreSQL 移行可） |
+| **Frontend** | React + TypeScript + Vite | SPA |
+| **Styling** | TailwindCSS | ユーティリティ CSS |
+| **HTTP Client** | Axios | API通信 |
 
 ---
 
-**Ready to start development!** 🚀
+## 参考資料
+
+- `backend/README.md` — バックエンド詳細
+- `schema.sql` — DB スキーマ（コメント付き）
+- `貸出システムDB案.md` — DB設計書（日本語）

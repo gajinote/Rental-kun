@@ -1,32 +1,96 @@
 # Rental Kun Backend
 
-FastAPI-based backend for the Equipment Rental System (Rental Kun).
+FastAPI + SQLAlchemy による備品貸し出し管理システムのバックエンド。
 
-## Project Structure
+---
+
+## セットアップ
+
+### 1. 仮想環境を作成
+
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+```
+
+#### python3-venv が使えない場合（Debian/Ubuntu）
+
+```bash
+curl -s https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py
+python3 /tmp/get-pip.py --user --break-system-packages
+~/.local/bin/pip install --user --break-system-packages virtualenv
+~/.local/bin/virtualenv venv
+source venv/bin/activate
+```
+
+### 2. パッケージをインストール
+
+```bash
+pip install -r requirements.txt
+```
+
+> **Python 3.13 の場合**: `pydantic==2.5.0` のビルド済み wheel が存在しないため、以下で代替インストール。
+>
+> ```bash
+> pip install "fastapi>=0.104" "uvicorn[standard]>=0.24" sqlalchemy \
+>     "pydantic>=2.5" "pydantic-settings>=2.1" \
+>     python-multipart python-dotenv pytest httpx
+> ```
+
+### 3. 環境変数を設定
+
+```bash
+cp .env.example .env
+# 必要に応じて .env を編集（デフォルトのままでも動作します）
+```
+
+### 4. 開発サーバーを起動
+
+```bash
+python main.py
+```
+
+または uvicorn で直接起動:
+
+```bash
+venv/bin/uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+起動後のアクセス先:
+
+| URL | 内容 |
+|-----|------|
+| http://localhost:8000/health | ヘルスチェック |
+| http://localhost:8000/docs | Swagger UI |
+| http://localhost:8000/redoc | ReDoc |
+
+---
+
+## プロジェクト構成
 
 ```
 backend/
-├── main.py              # FastAPI application entry point
-├── config.py            # Configuration management
-├── database.py          # Database setup and session management
-├── models.py            # SQLAlchemy ORM models (all 13 tables)
-├── schemas.py           # Pydantic schemas for validation
-├── auth.py              # API key authentication (X-API-Key)
-├── requirements.txt     # Python dependencies
-├── .env.example         # Environment variables template
+├── main.py              # FastAPI エントリーポイント・ルーター登録
+├── config.py            # 設定管理（pydantic-settings）
+├── database.py          # DB接続・セッション管理
+├── models.py            # SQLAlchemy ORM モデル（全13テーブル）
+├── schemas.py           # Pydantic リクエスト/レスポンススキーマ
+├── auth.py              # API キー認証（X-API-Key ヘッダー）
+├── requirements.txt     # 依存パッケージ
+├── .env.example         # 環境変数テンプレート
 ├── app/
-│   ├── __init__.py
 │   └── routers/
-│       ├── loans.py            # Loan CRUD
-│       ├── equipment.py        # Equipment CRUD
-│       ├── users.py            # User CRUD
-│       ├── parties.py          # Party CRUD
-│       ├── reservations.py     # Reservation CRUD (conflict prevention)
-│       ├── loan_actions.py     # Loan action history (append-only)
-│       ├── loan_extensions.py  # Loan extension requests (approval workflow)
-│       └── maintenance.py      # Maintenance tickets & blocks
+│       ├── loans.py            # 貸出 CRUD
+│       ├── equipment.py        # 機材 CRUD
+│       ├── users.py            # ユーザ CRUD
+│       ├── parties.py          # 相手先 CRUD
+│       ├── reservations.py     # 仮押さえ（競合防止・論理削除）
+│       ├── loan_actions.py     # アクション履歴（追記のみ）
+│       ├── loan_extensions.py  # 延長申請（承認ワークフロー・論理削除）
+│       └── maintenance.py      # 修理チケット・不可期間
 └── tests/
-    ├── conftest.py             # Shared fixtures (in-memory SQLite)
+    ├── conftest.py             # 共通フィクスチャ（インメモリ SQLite）
     ├── test_users.py
     ├── test_parties.py
     ├── test_equipment.py
@@ -37,117 +101,85 @@ backend/
     └── test_maintenance.py
 ```
 
-## Setup
+---
 
-### 1. Create virtual environment
+## API エンドポイント一覧
 
-```bash
-cd backend
-python -m venv venv
+| リソース | GET | GET/{id} | POST | PUT | DELETE | 備考 |
+|---------|-----|----------|------|-----|--------|------|
+| `/api/loans/` | ✅ | ✅ | ✅ | ✅ | ✅ | 貸出案件 |
+| `/api/equipment/items/` | ✅ | ✅ | ✅ | ✅ | ✅ | 機材個体 |
+| `/api/equipment/types/` | ✅ | — | — | — | — | 機材種類（参照のみ） |
+| `/api/users/` | ✅ | ✅ | ✅ | ✅ | ✅ | ユーザ |
+| `/api/parties/` | ✅ | ✅ | ✅ | ✅ | ✅ | 相手先 |
+| `/api/loans/{id}/reservations` | ✅ | ✅ | ✅ | ✅ | ✅ | 仮押さえ（競合防止・論理削除） |
+| `/api/loans/{id}/actions` | ✅ | ✅ | ✅ | — | — | アクション履歴（追記のみ） |
+| `/api/loans/{id}/extensions` | ✅ | ✅ | ✅ | ✅ | ✅ | 延長申請（承認ワークフロー・論理削除） |
+| `/api/maintenance/tickets` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理/点検チケット（論理削除） |
+| `/api/maintenance/blocks` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理不可期間（物理削除） |
 
-# Linux/Mac
-source venv/bin/activate
+### 主要な挙動
 
-# Windows
-venv\Scripts\activate
-```
+- **仮押さえ競合防止**: 同一 `item_id` × 期間重複で `409 Conflict` を返す
+- **アクション履歴**: 追記のみ（PUT/DELETE なし）— 監査ログの改ざん防止
+- **延長申請承認**: `PUT` で `status: "承認"` を渡すと `approved_dt` をサーバーが自動生成
+- **論理削除**: 仮押さえ（`cancelled`）・延長（`取消`）・修理チケット（`取消`）はソフトデリート
+- **物理削除**: 修理不可期間（`maintenance_blocks`）のみハードデリート
 
-### 2. Install dependencies
+---
 
-```bash
-pip install -r requirements.txt
-```
+## 認証
 
-### 3. Configure environment
+`X-API-Key` ヘッダーによる API キー認証（オプション）。
 
-```bash
-cp .env.example .env
-# Edit .env if needed (defaults are fine for local development)
-```
-
-### 4. Run development server
-
-```bash
-python main.py
-```
-
-Or with uvicorn:
-
-```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
-```
-
-The API will be available at: http://localhost:8000
-
-- **API docs (Swagger UI)**: http://localhost:8000/docs
-- **Alternative docs (ReDoc)**: http://localhost:8000/redoc
-- **Health check**: http://localhost:8000/health
-
-## Authentication
-
-API key authentication via `X-API-Key` header (optional).
-
-Set in `.env`:
-```bash
+`.env` に設定:
+```env
 API_KEY=your-secret-key-here
 ```
 
-If `API_KEY` is not set, authentication is skipped (development mode).
-
+リクエスト例:
 ```bash
 curl -H "X-API-Key: your-secret-key-here" http://localhost:8000/api/users/
 ```
 
-## API Endpoints
+`API_KEY` が未設定の場合、認証はスキップされます（開発モード）。
 
-| Resource | GET | GET/{id} | POST | PUT | DELETE | Notes |
-|----------|-----|----------|------|-----|--------|-------|
-| `/api/loans/` | ✅ | ✅ | ✅ | ✅ | ✅ | 貸出案件 |
-| `/api/equipment/items/` | ✅ | ✅ | ✅ | ✅ | ✅ | 機材個体 |
-| `/api/users/` | ✅ | ✅ | ✅ | ✅ | ✅ | ユーザ |
-| `/api/parties/` | ✅ | ✅ | ✅ | ✅ | ✅ | 相手先 |
-| `/api/loans/{loan_id}/reservations` | ✅ | ✅ | ✅ | ✅ | ✅ | 仮押さえ（競合防止・論理削除） |
-| `/api/loans/{loan_id}/actions` | ✅ | ✅ | ✅ | — | — | アクション履歴（追記のみ） |
-| `/api/loans/{loan_id}/extensions` | ✅ | ✅ | ✅ | ✅ | ✅ | 延長申請（承認ワークフロー・論理削除） |
-| `/api/maintenance/tickets` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理/点検チケット（論理削除） |
-| `/api/maintenance/blocks` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理不可期間（物理削除） |
+---
 
-### Notable behaviors
+## テスト
 
-- **Reservation conflict prevention**: `POST /api/loans/{loan_id}/reservations` returns `409 Conflict` if the same `item_id` is already reserved (provisional/confirmed) for an overlapping period.
-- **Loan action history**: append-only — no PUT or DELETE endpoints.
-- **Extension approval**: `PUT` with `status: "承認"` auto-generates `approved_dt` on the server. `status: "却下"` leaves it null.
-- **Logical deletes**: reservations (`cancelled`), extensions (`取消`), maintenance tickets (`取消`) are soft-deleted. Maintenance blocks are hard-deleted.
+```bash
+source venv/bin/activate
+pytest tests/ -v
+```
 
-## Database
+**77テスト**が全エンドポイントをカバー:
 
-SQLite database file is created as `rental_kun.db` in the current directory (ignored by git).
+- CRUD ハッピーパス
+- 404 Not Found
+- 409 Conflict（仮押さえ重複）
+- 論理削除 vs 物理削除の検証
 
-The schema is created automatically on startup via `Base.metadata.create_all()`.
+テストはインメモリ SQLite（`StaticPool`）と FastAPI `TestClient` を使用。外部依存なし。
 
-To manually initialize using the SQL schema file:
+---
+
+## データベース
+
+- ファイル: `rental_kun.db`（起動時に自動生成、`.gitignore` 対象）
+- スキーマは `Base.metadata.create_all()` で自動作成
+
+SQL ファイルから手動初期化する場合:
 
 ```bash
 sqlite3 rental_kun.db < ../schema.sql
 ```
 
-## Testing
+---
 
-```bash
-# Run all tests
-pytest tests/ -v
+## 注意事項
 
-# Run a specific file
-pytest tests/test_loans.py -v
-```
-
-77 tests covering all endpoints: CRUD happy paths, 404 errors, conflict detection (409), logical vs physical delete behavior.
-
-Tests use an in-memory SQLite database (`StaticPool`) and FastAPI's `TestClient` — no external dependencies required.
-
-## Notes
-
-- SQLite is suitable for 5–50 concurrent users with proper async handling
-- For production with higher concurrency, consider migrating to PostgreSQL
-- CORS is currently open to all origins (`*`); restrict in production
-- `datetime.utcnow()` deprecation warnings are present — safe to ignore until Python 3.12+ migration
+- SQLite は同時書き込みが1プロセス（ロック）。5〜50ユーザー規模なら問題なし
+- 本番環境では PostgreSQL への移行を推奨（`DATABASE_URL` を変更するだけで動作）
+- CORS は現在 `*`（全許可）。本番では許可オリジンを絞ること
+- `datetime.utcnow()` の非推奨警告が出るが動作に影響なし（Python 3.12+ 対応は将来対応）
