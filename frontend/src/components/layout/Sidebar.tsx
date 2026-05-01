@@ -8,6 +8,7 @@ const navItems = [
   { to: '/parties', label: '相手先' },
   { to: '/maintenance', label: 'メンテナンス' },
   { to: '/locations', label: '場所管理' },
+  { to: '/reports',   label: 'レポート' },
 ]
 
 export default function Sidebar() {
