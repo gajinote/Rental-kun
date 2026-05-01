@@ -3,7 +3,8 @@ import { loansApi } from '../api/loans'
 import { partiesApi } from '../api/users'
 import { locationsApi } from '../api/locations'
 import { ticketsApi } from '../api/maintenance'
-import type { Loan, Party, AddressLocation, MaintenanceTicket } from '../types'
+import { statusesApi } from '../api/statuses'
+import type { Loan, Party, AddressLocation, MaintenanceTicket, RequestStatus } from '../types'
 import StatCard from '../components/ui/StatCard'
 
 type Tab = 'monthly' | 'party' | 'maintenance' | 'location'
@@ -38,7 +39,14 @@ function EmptyRow({ cols }: { cols: number }) {
 
 // ── Monthly / Annual tab ─────────────────────────────────────────────────────
 
-function MonthlyTab({ loans }: { loans: Loan[] }) {
+interface MonthlyTabProps {
+  loans: Loan[]
+  approvedIds: Set<number>
+  returnedId: number | undefined
+  cancelledIds: Set<number>
+}
+
+function MonthlyTab({ loans, approvedIds, returnedId, cancelledIds }: MonthlyTabProps) {
   const years = useMemo(() => {
     const ys = new Set(loans.map(l => new Date(l.start_dt).getFullYear()))
     ys.add(new Date().getFullYear())
@@ -56,12 +64,12 @@ function MonthlyTab({ loans }: { loans: Loan[] }) {
         const mo = new Date(l.start_dt).getMonth()
         if (!m[mo]) m[mo] = { total: 0, approved: 0, returned: 0, cancelled: 0 }
         m[mo].total++
-        if ([3, 4, 5].includes(l.request_status_id)) m[mo].approved++
-        if (l.request_status_id === 5) m[mo].returned++
-        if ([6, 7].includes(l.request_status_id)) m[mo].cancelled++
+        if (approvedIds.has(l.request_status_id))  m[mo].approved++
+        if (returnedId !== undefined && l.request_status_id === returnedId) m[mo].returned++
+        if (cancelledIds.has(l.request_status_id)) m[mo].cancelled++
       })
     return m
-  }, [loans, year])
+  }, [loans, year, approvedIds, returnedId, cancelledIds])
 
   const maxCount = useMemo(
     () => Math.max(...Object.values(monthlyData).map(d => d.total), 1),
@@ -79,9 +87,14 @@ function MonthlyTab({ loans }: { loans: Loan[] }) {
   const annualRows = useMemo(
     () => years.map(y => {
       const ls = loans.filter(l => new Date(l.start_dt).getFullYear() === y)
-      return { year: y, total: ls.length, returned: ls.filter(l => l.request_status_id === 5).length, cancelled: ls.filter(l => [6, 7].includes(l.request_status_id)).length }
+      return {
+        year: y,
+        total: ls.length,
+        returned: returnedId !== undefined ? ls.filter(l => l.request_status_id === returnedId).length : 0,
+        cancelled: ls.filter(l => cancelledIds.has(l.request_status_id)).length,
+      }
     }),
-    [loans, years]
+    [loans, years, returnedId, cancelledIds]
   )
   const maxAnnual = Math.max(...annualRows.map(r => r.total), 1)
 
@@ -176,7 +189,13 @@ function MonthlyTab({ loans }: { loans: Loan[] }) {
 
 // ── Party tab ────────────────────────────────────────────────────────────────
 
-function PartyTab({ loans, parties }: { loans: Loan[]; parties: Party[] }) {
+interface PartyTabProps {
+  loans: Loan[]
+  parties: Party[]
+  returnedId: number | undefined
+}
+
+function PartyTab({ loans, parties, returnedId }: PartyTabProps) {
   const data = useMemo(() => {
     const partyMap = new Map(parties.map(p => [p.party_id, p]))
     const counts = new Map<number, { total: number; returned: number; lastDt: string }>()
@@ -184,7 +203,7 @@ function PartyTab({ loans, parties }: { loans: Loan[]; parties: Party[] }) {
       const prev = counts.get(l.borrower_party_id) ?? { total: 0, returned: 0, lastDt: '' }
       counts.set(l.borrower_party_id, {
         total: prev.total + 1,
-        returned: prev.returned + (l.request_status_id === 5 ? 1 : 0),
+        returned: prev.returned + (returnedId !== undefined && l.request_status_id === returnedId ? 1 : 0),
         lastDt: l.start_dt > prev.lastDt ? l.start_dt : prev.lastDt,
       })
     })
@@ -194,7 +213,7 @@ function PartyTab({ loans, parties }: { loans: Loan[]; parties: Party[] }) {
         return party ? [{ party, ...stats }] : []
       })
       .sort((a, b) => b.total - a.total)
-  }, [loans, parties])
+  }, [loans, parties, returnedId])
 
   const maxCount = Math.max(...data.map(d => d.total), 1)
 
@@ -424,17 +443,37 @@ export default function Reports() {
   const [parties, setParties] = useState<Party[]>([])
   const [locations, setLocations] = useState<AddressLocation[]>([])
   const [tickets, setTickets] = useState<MaintenanceTicket[]>([])
+  const [statuses, setStatuses] = useState<RequestStatus[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    Promise.all([loansApi.getAll(), partiesApi.getAll(), locationsApi.getAll(), ticketsApi.getAll()])
-      .then(([l, p, loc, t]) => { setLoans(l); setParties(p); setLocations(loc); setTickets(t) })
+    Promise.all([
+      loansApi.getAll(),
+      partiesApi.getAll(),
+      locationsApi.getAll(),
+      ticketsApi.getAll(),
+      statusesApi.getRequestStatuses(),
+    ])
+      .then(([l, p, loc, t, s]) => {
+        setLoans(l); setParties(p); setLocations(loc); setTickets(t); setStatuses(s)
+      })
       .catch(() => setError('データの取得に失敗しました'))
       .finally(() => setLoading(false))
   }, [])
 
-  const activeLoans   = useMemo(() => loans.filter(l => l.request_status_id === 4), [loans])
+  // ステータス名 → ID のマップ（DBのID順序に依存しない）
+  const statusByName = useMemo(
+    () => new Map(statuses.map(s => [s.name, s.request_status_id])),
+    [statuses]
+  )
+
+  const approvedIds  = useMemo(() => new Set(['承認済', '貸出中', '返却済'].map(n => statusByName.get(n)).filter((id): id is number => id !== undefined)), [statusByName])
+  const cancelledIds = useMemo(() => new Set(['却下', '取消'].map(n => statusByName.get(n)).filter((id): id is number => id !== undefined)), [statusByName])
+  const returnedId   = statusByName.get('返却済')
+  const activeId     = statusByName.get('貸出中')
+
+  const activeLoans   = useMemo(() => activeId !== undefined ? loans.filter(l => l.request_status_id === activeId) : [], [loans, activeId])
   const activeTickets = useMemo(() => tickets.filter(t => ['受付中', '対応中'].includes(t.status)), [tickets])
   const thisMonth     = useMemo(() => {
     const now = new Date()
@@ -485,8 +524,8 @@ export default function Reports() {
         ))}
       </div>
 
-      {tab === 'monthly'     && <MonthlyTab loans={loans} />}
-      {tab === 'party'       && <PartyTab loans={loans} parties={parties} />}
+      {tab === 'monthly'     && <MonthlyTab loans={loans} approvedIds={approvedIds} returnedId={returnedId} cancelledIds={cancelledIds} />}
+      {tab === 'party'       && <PartyTab loans={loans} parties={parties} returnedId={returnedId} />}
       {tab === 'maintenance' && <MaintenanceTab tickets={tickets} />}
       {tab === 'location'    && <LocationTab loans={loans} locations={locations} />}
     </div>

@@ -8,6 +8,16 @@ from datetime import datetime
 # Master Data Schemas
 # ============================================================================
 
+class StatusRequestResponse(BaseModel):
+    request_status_id: int
+    name: str
+    sort_order: int
+    is_active: int
+
+    class Config:
+        from_attributes = True
+
+
 class EquipmentTypeBase(BaseModel):
     type_name: str
     maker: Optional[str] = None

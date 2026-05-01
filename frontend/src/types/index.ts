@@ -2,6 +2,13 @@
 // Master Data
 // ============================================================================
 
+export interface RequestStatus {
+  request_status_id: number
+  name: string
+  sort_order: number
+  is_active: number
+}
+
 export interface AddressLocation {
   location_id: number
   name: string
