@@ -173,6 +173,71 @@ npm run dev
 
 ---
 
+## Docker を使った起動
+
+Docker と Docker Compose が使える環境であれば、仮想環境や Node.js のセットアップなしに一発で起動できます。
+
+### 構成
+
+| ファイル | 役割 |
+|---------|------|
+| `docker-compose.yml` | バックエンド・フロントエンドをまとめて管理 |
+| `backend/Dockerfile` | Python 3.11-slim ベース、uvicorn で起動 |
+| `frontend/Dockerfile` | Node 20 でビルド → Nginx で配信（マルチステージ） |
+| `frontend/nginx.conf` | `/api/*` をバックエンドにプロキシ、SPA フォールバック設定 |
+
+### 起動手順
+
+```bash
+# プロジェクトルートで実行
+docker compose up --build
+```
+
+起動後は http://localhost でフロントエンドにアクセスできます。  
+API は Nginx 経由でプロキシされるため、ポート指定は不要です。
+
+| URL | 内容 |
+|-----|------|
+| http://localhost | フロントエンド（React SPA） |
+| http://localhost/api/... | バックエンド API（Nginx プロキシ） |
+| http://localhost/health | ヘルスチェック |
+
+### 環境変数
+
+`API_KEY` を設定したい場合は、ルートに `.env` を作成して指定します。
+
+```bash
+# .env（プロジェクトルート）
+API_KEY=your-secret-key-here
+```
+
+未設定の場合は認証スキップ（開発用デフォルト）。
+
+### データの永続化
+
+SQLite データベースは Docker ボリューム `db-data` に保存されます。  
+コンテナを再起動・再ビルドしてもデータは保持されます。
+
+```bash
+# ボリュームを含めて完全にリセットする場合
+docker compose down -v
+```
+
+### バックグラウンド起動 / 停止
+
+```bash
+# バックグラウンドで起動
+docker compose up -d --build
+
+# ログ確認
+docker compose logs -f
+
+# 停止（ボリュームは保持）
+docker compose down
+```
+
+---
+
 ## テスト実行
 
 ```bash
