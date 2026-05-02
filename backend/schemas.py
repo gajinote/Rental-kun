@@ -1,5 +1,5 @@
 """Pydantic schemas for API requests/responses"""
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List
 from datetime import datetime
 
@@ -14,8 +14,7 @@ class StatusRequestResponse(BaseModel):
     sort_order: int
     is_active: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class EquipmentTypeBase(BaseModel):
@@ -39,8 +38,7 @@ class EquipmentTypeUpdate(BaseModel):
 class EquipmentTypeResponse(EquipmentTypeBase):
     type_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PartyBase(BaseModel):
@@ -66,8 +64,7 @@ class PartyUpdate(BaseModel):
 class PartyResponse(PartyBase):
     party_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AddressLocationBase(BaseModel):
@@ -91,8 +88,7 @@ class AddressLocationUpdate(BaseModel):
 class AddressLocationResponse(AddressLocationBase):
     location_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UserBase(BaseModel):
@@ -118,8 +114,7 @@ class UserUpdate(BaseModel):
 class UserResponse(UserBase):
     user_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ============================================================================
@@ -148,8 +143,7 @@ class EquipmentItemUpdate(BaseModel):
 class EquipmentItemResponse(EquipmentItemBase):
     item_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ============================================================================
@@ -175,8 +169,7 @@ class LoanReservationResponse(LoanReservationBase):
     reserved_dt: str
     reserved_by_user_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LoanBase(BaseModel):
@@ -220,8 +213,7 @@ class LoanResponse(LoanBase):
     billing_updated_by_user_id: Optional[int] = None
     billing_updated_dt: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LoanDetailResponse(LoanResponse):
@@ -254,8 +246,7 @@ class LoanActionResponse(BaseModel):
     actor_user_id: int
     note: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LoanExtensionBase(BaseModel):
@@ -283,8 +274,7 @@ class LoanExtensionResponse(LoanExtensionBase):
     approved_by_user_id: Optional[int] = None
     approved_dt: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ============================================================================
@@ -316,8 +306,7 @@ class MaintenanceTicketResponse(MaintenanceTicketBase):
     end_dt: Optional[str] = None
     result_note: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MaintenanceBlockBase(BaseModel):
@@ -340,8 +329,7 @@ class MaintenanceBlockUpdate(BaseModel):
 class MaintenanceBlockResponse(MaintenanceBlockBase):
     block_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ============================================================================

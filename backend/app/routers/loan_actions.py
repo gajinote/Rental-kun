@@ -1,5 +1,5 @@
 """Loan Actions API endpoints"""
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
@@ -47,7 +47,7 @@ async def create_action(
     db_action = LoanAction(
         loan_id=loan_id,
         action_type=action.action_type,
-        action_dt=datetime.utcnow().isoformat(),
+        action_dt=datetime.now(timezone.utc).isoformat(),
         actor_user_id=action.actor_user_id,
         note=action.note,
     )
