@@ -10,12 +10,15 @@
 
 ```
 rental-kun/
+├── docker-compose.yml              # Docker Compose 設定
+├── .env.example                    # 環境変数テンプレート（Docker用）
 ├── schema.sql                      # SQLite スキーマ定義
 ├── CLAUDE.md                       # 開発ガイド（AI向け）
 ├── PROJECT_SETUP.md                # このファイル
 ├── 貸出システムDB案.md              # DB設計書
 │
 ├── backend/                        # FastAPI アプリケーション
+│   ├── Dockerfile
 │   ├── main.py                     # エントリーポイント
 │   ├── config.py                   # 設定管理
 │   ├── database.py                 # DB接続管理
@@ -23,9 +26,7 @@ rental-kun/
 │   ├── schemas.py                  # Pydantic スキーマ
 │   ├── auth.py                     # API キー認証（X-API-Key）
 │   ├── requirements.txt            # 依存パッケージ
-│   ├── .env.example                # 環境変数テンプレート
-│   ├── venv/                       # Python 仮想環境（git管理外）
-│   ├── rental_kun.db               # SQLite データベース（git管理外）
+│   ├── .env.example                # 環境変数テンプレート（ローカル開発用）
 │   ├── app/
 │   │   └── routers/
 │   │       ├── loans.py            # 貸出 CRUD
@@ -35,62 +36,107 @@ rental-kun/
 │   │       ├── reservations.py     # 仮押さえ（競合防止・論理削除）
 │   │       ├── loan_actions.py     # アクション履歴（追記のみ）
 │   │       ├── loan_extensions.py  # 延長申請（承認ワークフロー）
-│   │       └── maintenance.py      # 修理チケット・不可期間
-│   └── tests/                      # pytest テストスイート（77テスト）
+│   │       ├── maintenance.py      # 修理チケット・不可期間
+│   │       ├── locations.py        # 場所マスタ CRUD
+│   │       └── statuses.py         # ステータスマスタ参照
+│   └── tests/                      # pytest テストスイート（98テスト）
 │
 └── frontend/                       # React アプリケーション
+    ├── Dockerfile
+    ├── nginx.conf                  # Nginx 設定（SPA + API プロキシ）
     ├── vite.config.ts              # Vite設定（/api プロキシ設定済み）
     ├── package.json
-    ├── src/
-    │   ├── App.tsx                 # ルーティング定義
-    │   ├── api/
-    │   │   ├── client.ts           # Axios クライアント
-    │   │   ├── loans.ts            # 貸出・仮押さえ・アクション・延長 API
-    │   │   ├── equipment.ts        # 機材 API
-    │   │   ├── users.ts            # ユーザ・相手先 API
-    │   │   └── maintenance.ts      # 修理チケット・不可期間 API
-    │   ├── pages/
-    │   │   ├── Dashboard.tsx       # ダッシュボード ✅
-    │   │   ├── Loans.tsx           # 貸出管理 ✅
-    │   │   ├── Equipment.tsx       # 機材管理 ✅
-    │   │   ├── Users.tsx           # ユーザー管理 ✅
-    │   │   ├── Parties.tsx         # 相手先管理 ✅
-    │   │   └── Maintenance.tsx     # メンテナンス管理 ✅
-    │   ├── components/
-    │   │   ├── layout/             # レイアウト（サイドバー等）
-    │   │   ├── ui/                 # 共通コンポーネント（Button, Modal, Badge 等）
-    │   │   ├── loans/              # 貸出フォーム
-    │   │   └── equipment/          # 機材フォーム
-    │   └── types/                  # TypeScript 型定義・定数
-    └── dist/                       # ビルド成果物（git管理外）
+    └── src/
+        ├── App.tsx                 # ルーティング定義
+        ├── api/
+        │   ├── client.ts           # Axios クライアント（エラーハンドラ付き）
+        │   ├── loans.ts            # 貸出・仮押さえ・アクション・延長 API
+        │   ├── equipment.ts        # 機材 API
+        │   ├── users.ts            # ユーザ・相手先 API
+        │   ├── maintenance.ts      # 修理チケット・不可期間 API
+        │   ├── locations.ts        # 場所マスタ API
+        │   └── statuses.ts         # ステータスマスタ API
+        ├── pages/
+        │   ├── Dashboard.tsx       # ダッシュボード
+        │   ├── Loans.tsx           # 貸出管理
+        │   ├── Equipment.tsx       # 機材管理
+        │   ├── Users.tsx           # ユーザー管理
+        │   ├── Parties.tsx         # 相手先管理
+        │   ├── Maintenance.tsx     # メンテナンス管理
+        │   ├── Locations.tsx       # 場所管理
+        │   └── Reports.tsx         # レポート
+        ├── components/
+        │   ├── layout/             # レイアウト（サイドバー等）
+        │   ├── ui/                 # 共通コンポーネント（Button, Modal, Badge 等）
+        │   ├── loans/              # 貸出フォーム
+        │   └── equipment/          # 機材フォーム
+        └── types/                  # TypeScript 型定義
 ```
 
 ---
 
 ## Quick Start
 
-### バックエンド
+### Docker で起動する（推奨）
+
+Docker Engine と Docker Compose Plugin がインストールされていれば、コマンド 2 つで起動できます。
+
+```bash
+# 1. 環境変数ファイルを作成
+cp .env.example .env
+
+# 2. 必要に応じて API_KEY を設定（空のままでも起動可能）
+#    vim .env
+
+# 3. ビルドして起動（初回はビルドに数分かかります）
+docker compose up -d
+```
+
+起動後は http://localhost でアクセスできます。
+
+| コマンド | 内容 |
+|---|---|
+| `docker compose up -d` | バックグラウンドで起動 |
+| `docker compose down` | 停止（DBデータは保持） |
+| `docker compose down -v` | 停止 + DBデータも削除 |
+| `docker compose logs -f backend` | バックエンドログを確認 |
+| `docker compose build` | イメージを再ビルド（コード変更後） |
+
+**Docker 構成:**
+
+| サービス | ポート | 内容 |
+|---|---|---|
+| `frontend` | 80 | Nginx（静的配信 + `/api/` プロキシ） |
+| `backend` | 内部のみ | FastAPI（Uvicorn） |
+| `db-data` | — | SQLite 永続ボリューム |
+
+---
+
+### ローカル開発環境で起動する
+
+バックエンドとフロントエンドをそれぞれ個別に起動します。
+
+#### バックエンド
 
 ```bash
 cd backend
 
-# 仮想環境を作成（python3-venv が使えない場合は virtualenv を利用）
-python3 -m venv venv            # 通常の場合
-# または
-~/.local/bin/virtualenv venv    # virtualenv を使う場合（下記参照）
-
-# 仮想環境を有効化
-source venv/bin/activate        # Linux/Mac
-# venv\Scripts\activate         # Windows
+# 仮想環境を作成・有効化
+python3 -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
 
 # パッケージをインストール
 pip install -r requirements.txt
+
+# 環境変数を設定
+cp .env.example .env
+# .env を編集（DEBUG=True にすると API_KEY 未設定でも認証スキップ）
 
 # 開発サーバー起動
 python main.py
 ```
 
-バックエンドが起動したら:
+起動後のアクセス先:
 
 | URL | 内容 |
 |-----|------|
@@ -98,26 +144,31 @@ python main.py
 | http://localhost:8000/docs | Swagger UI |
 | http://localhost:8000/redoc | ReDoc |
 
-#### python3-venv が使えない環境（Debian/Ubuntu）
-
-`python3-venv` パッケージが未インストールの場合、以下の手順で `virtualenv` を使う。
+#### フロントエンド
 
 ```bash
-# pip をユーザー領域に取得
+cd frontend
+npm install
+npm run dev
+# → http://localhost:5173
+```
+
+`/api/*` リクエストは Vite のプロキシ設定によりバックエンド（port 8000）へ自動転送されます。
+
+> **注意**: フロントエンドを使うにはバックエンドも起動しておく必要があります。
+
+#### python3-venv が使えない環境（Debian/Ubuntu）
+
+```bash
 curl -s https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py
 python3 /tmp/get-pip.py --user --break-system-packages
-
-# virtualenv をインストール
 ~/.local/bin/pip install --user --break-system-packages virtualenv
-
-# 仮想環境を作成
 ~/.local/bin/virtualenv venv
 ```
 
 #### Python 3.13 での注意
 
-`requirements.txt` に固定されている `pydantic==2.5.0` は Python 3.13 向けのビルド済み wheel がありません。  
-以下のコマンドでバージョン制約なしに最新互換版をインストールしてください。
+`pydantic==2.5.0` は Python 3.13 向けの wheel がないため、以下でインストール:
 
 ```bash
 pip install "fastapi>=0.104" "uvicorn[standard]>=0.24" sqlalchemy \
@@ -127,40 +178,28 @@ pip install "fastapi>=0.104" "uvicorn[standard]>=0.24" sqlalchemy \
 
 ---
 
-### フロントエンド
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-フロントエンドは http://localhost:5173 で起動し、`/api/*` リクエストは自動的にバックエンド（port 8000）にプロキシされます。
-
-> **重要**: フロントエンドを使うにはバックエンドも起動しておく必要があります。
-
----
-
 ## 実装済み機能
 
-### バックエンド ✅
+### バックエンド API
 
 | リソース | GET | GET/{id} | POST | PUT | DELETE | 備考 |
 |---------|-----|----------|------|-----|--------|------|
 | `/api/loans/` | ✅ | ✅ | ✅ | ✅ | ✅ | 貸出案件 |
 | `/api/equipment/items/` | ✅ | ✅ | ✅ | ✅ | ✅ | 機材個体 |
-| `/api/equipment/types/` | ✅ | — | — | — | — | 機材種類（参照のみ） |
+| `/api/equipment/types/` | ✅ | ✅ | ✅ | ✅ | ✅ | 機材種類 |
 | `/api/users/` | ✅ | ✅ | ✅ | ✅ | ✅ | ユーザ |
 | `/api/parties/` | ✅ | ✅ | ✅ | ✅ | ✅ | 相手先 |
+| `/api/locations/` | ✅ | ✅ | ✅ | ✅ | ✅ | 場所マスタ（使用中は 409） |
+| `/api/statuses/request` | ✅ | — | — | — | — | 貸出ステータス参照 |
 | `/api/loans/{id}/reservations` | ✅ | ✅ | ✅ | ✅ | ✅ | 仮押さえ（競合防止・論理削除） |
 | `/api/loans/{id}/actions` | ✅ | ✅ | ✅ | — | — | アクション履歴（追記のみ） |
 | `/api/loans/{id}/extensions` | ✅ | ✅ | ✅ | ✅ | ✅ | 延長申請（承認ワークフロー・論理削除） |
 | `/api/maintenance/tickets` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理/点検チケット（論理削除） |
 | `/api/maintenance/blocks` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理不可期間（物理削除） |
 
-テスト: **77テスト全通過**（pytest + httpx + インメモリ SQLite）
+テスト: **98テスト全通過**（pytest + httpx + インメモリ SQLite）
 
-### フロントエンド ✅
+### フロントエンド画面
 
 | ページ | パス | 機能 |
 |--------|------|------|
@@ -170,6 +209,8 @@ npm run dev
 | ユーザー管理 | `/users` | 一覧・検索・フィルタ・登録・編集・削除 |
 | 相手先管理 | `/parties` | 一覧・検索・フィルタ・登録・編集・削除 |
 | メンテナンス管理 | `/maintenance` | チケット・不可期間のタブ別 CRUD |
+| 場所管理 | `/locations` | 場所マスタ CRUD（使用中保護） |
+| レポート | `/reports` | 月次・相手先別・メンテ・サイト別集計 |
 
 ---
 
@@ -185,21 +226,27 @@ pytest tests/ -v
 
 ## 環境変数
 
-`backend/.env.example` をコピーして `.env` を作成:
+### Docker 用（ルートの `.env`）
+
+```bash
+cp .env.example .env
+```
+
+| 変数 | デフォルト | 説明 |
+|------|-----------|------|
+| `API_KEY` | （空） | X-API-Key 認証キー。空の場合は認証スキップ不可（500エラー）|
+
+### ローカル開発用（`backend/.env`）
 
 ```bash
 cp backend/.env.example backend/.env
 ```
 
-主な設定項目:
-
-```env
-DATABASE_URL=sqlite:///./rental_kun.db
-DEBUG=True
-APP_TITLE=Rental Kun
-APP_VERSION=0.1.0
-# API_KEY=your-secret-key   # 未設定の場合、認証スキップ（開発用）
-```
+| 変数 | デフォルト | 説明 |
+|------|-----------|------|
+| `DATABASE_URL` | `sqlite:///./rental_kun.db` | DB 接続先 |
+| `DEBUG` | `False` | `True` にすると API_KEY 未設定でも認証スキップ（開発専用） |
+| `API_KEY` | （空） | 認証キー。`DEBUG=False` の場合は必須 |
 
 ---
 
@@ -214,11 +261,14 @@ APP_VERSION=0.1.0
 | **Frontend** | React + TypeScript + Vite | SPA |
 | **Styling** | TailwindCSS | ユーティリティ CSS |
 | **HTTP Client** | Axios | API通信 |
+| **Web Server** | Nginx | 静的配信 + API プロキシ（Docker） |
+| **Container** | Docker + Docker Compose | 環境構築・デプロイ |
 
 ---
 
 ## 参考資料
 
+- `README.md` — Docker 起動手順
 - `backend/README.md` — バックエンド詳細
 - `schema.sql` — DB スキーマ（コメント付き）
 - `貸出システムDB案.md` — DB設計書（日本語）
