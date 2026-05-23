@@ -10,4 +10,21 @@ const client = axios.create({
   },
 })
 
+client.interceptors.response.use(
+  response => response,
+  error => {
+    if (axios.isAxiosError(error)) {
+      if (!error.response) {
+        error.message = 'サーバーに接続できません'
+      } else {
+        const detail = error.response.data?.detail
+        if (detail) {
+          error.message = typeof detail === 'string' ? detail : JSON.stringify(detail)
+        }
+      }
+    }
+    return Promise.reject(error)
+  }
+)
+
 export default client

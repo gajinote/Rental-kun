@@ -1,5 +1,5 @@
 """Loan Extensions API endpoints"""
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
@@ -48,7 +48,7 @@ async def create_extension(
         reason=extension.reason,
         status=extension.status,
         requested_by_user_id=extension.requested_by_user_id,
-        requested_dt=datetime.utcnow().isoformat(),
+        requested_dt=datetime.now(timezone.utc).isoformat(),
     )
 
     db.add(db_extension)
@@ -103,7 +103,7 @@ async def update_extension(
 
     # '承認' の場合のみ approved_dt を自動生成
     if extension_update.status == "承認":
-        db_extension.approved_dt = datetime.utcnow().isoformat()
+        db_extension.approved_dt = datetime.now(timezone.utc).isoformat()
 
     db.commit()
     db.refresh(db_extension)

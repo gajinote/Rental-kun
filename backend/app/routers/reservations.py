@@ -1,5 +1,5 @@
 """Loan Reservations API endpoints"""
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
@@ -73,7 +73,7 @@ async def create_reservation(
         loan_id=loan_id,
         item_id=reservation.item_id,
         reserve_status=reservation.reserve_status,
-        reserved_dt=datetime.utcnow().isoformat(),
+        reserved_dt=datetime.now(timezone.utc).isoformat(),
         reserved_by_user_id=reservation.reserved_by_user_id,
     )
 

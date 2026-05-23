@@ -88,7 +88,9 @@ backend/
 │       ├── reservations.py     # 仮押さえ（競合防止・論理削除）
 │       ├── loan_actions.py     # アクション履歴（追記のみ）
 │       ├── loan_extensions.py  # 延長申請（承認ワークフロー・論理削除）
-│       └── maintenance.py      # 修理チケット・不可期間
+│       ├── maintenance.py      # 修理チケット・不可期間
+│       ├── locations.py        # 場所マスタ CRUD
+│       └── statuses.py         # ステータスマスタ参照
 └── tests/
     ├── conftest.py             # 共通フィクスチャ（インメモリ SQLite）
     ├── test_users.py
@@ -98,7 +100,8 @@ backend/
     ├── test_reservations.py
     ├── test_loan_actions.py
     ├── test_loan_extensions.py
-    └── test_maintenance.py
+    ├── test_maintenance.py
+    └── test_locations.py
 ```
 
 ---
@@ -117,6 +120,8 @@ backend/
 | `/api/loans/{id}/extensions` | ✅ | ✅ | ✅ | ✅ | ✅ | 延長申請（承認ワークフロー・論理削除） |
 | `/api/maintenance/tickets` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理/点検チケット（論理削除） |
 | `/api/maintenance/blocks` | ✅ | ✅ | ✅ | ✅ | ✅ | 修理不可期間（物理削除） |
+| `/api/locations/` | ✅ | ✅ | ✅ | ✅ | ✅ | 場所マスタ（使用中は 409） |
+| `/api/statuses/request` | ✅ | — | — | — | — | 貸出ステータスマスタ（参照のみ） |
 
 ### 主要な挙動
 
@@ -153,7 +158,7 @@ source venv/bin/activate
 pytest tests/ -v
 ```
 
-**77テスト**が全エンドポイントをカバー:
+**98テスト**が全エンドポイントをカバー:
 
 - CRUD ハッピーパス
 - 404 Not Found
@@ -182,4 +187,3 @@ sqlite3 rental_kun.db < ../schema.sql
 - SQLite は同時書き込みが1プロセス（ロック）。5〜50ユーザー規模なら問題なし
 - 本番環境では PostgreSQL への移行を推奨（`DATABASE_URL` を変更するだけで動作）
 - CORS は現在 `*`（全許可）。本番では許可オリジンを絞ること
-- `datetime.utcnow()` の非推奨警告が出るが動作に影響なし（Python 3.12+ 対応は将来対応）
