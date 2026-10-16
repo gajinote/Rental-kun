@@ -55,10 +55,19 @@
   - ✅ 77テスト全通過（全エンドポイント対象）
   - ✅ CRUD ハッピーパス + 404 / 競合（409）/ 論理削除検証
 
+- **フロントエンド実装** ✨ 完了
+  - ✅ React + TypeScript + Vite + TailwindCSS
+  - ✅ 主要画面実装（ダッシュボード、貸出管理、機材管理、ユーザー、相手先、メンテナンス、場所管理、レポート）
+  - ✅ 貸出申請・延長承認・返却記録を `LoanDetailModal` に統合
+
+- **Docker化** ✨ 完了
+  - ✅ `backend/Dockerfile`、`frontend/Dockerfile`
+  - ✅ `docker-compose.yml`（backend + frontend + Nginx リバースプロキシ）
+
 ### 開発予定 🔜
 
-- フロントエンド（React + TypeScript + Vite）
-- Docker化・デプロイメント
+- 本番環境向けセキュリティ強化（CORS 制限、JWT認可、HTTPS化、レート制限）
+- PostgreSQL への移行（本番運用時）
 
 ---
 
@@ -246,27 +255,23 @@ API_KEY が未設定の場合、認証はスキップされます（開発便宜
 - **自動日時生成**: `action_dt` はサーバー側で UTC ISO 8601 形式で自動生成
 - **スコープ保護**: Loan が存在しない場合は 404 を返す
 
-**次のステップ**（優先順位）:
-1. 🔜 テストスイート作成
-
 ### 2. フロントエンド開発
 
-**予定**: React + TypeScript + Vite + TailwindCSS
+**現在地**: 実装済み（React + TypeScript + Vite + TailwindCSS）
 
 ```bash
-npm create vite@latest frontend -- --template react
 cd frontend
 npm install
 npm run dev
 ```
 
-**主な画面**（予定）:
-- ダッシュボード
-- 貸出申請フォーム
-- 機材検索・予約状況
-- 承認管理画面
-- 返却管理
-- レポート
+**主な画面**:
+- ✅ ダッシュボード（`pages/Dashboard.tsx`）
+- ✅ 貸出申請フォーム（`components/loans/LoanForm.tsx`、`pages/Loans.tsx`）
+- ✅ 機材検索・予約状況（`pages/Equipment.tsx` + 貸出詳細内の仮押さえ管理）
+- ✅ 承認管理画面（`components/loans/LoanDetailModal.tsx` 内の延長承認・アクション履歴）
+- ✅ 返却管理（`components/loans/LoanDetailModal.tsx` 内のアクション記録「返却」）
+- ✅ レポート（`pages/Reports.tsx`）
 
 ---
 
@@ -347,5 +352,5 @@ npm run dev
 
 ---
 
-**Last Updated**: 2026-04-18  
-**Status**: 🚀 Loan Extensions エンドポイント完成（承認ワークフロー・自動日時生成・論理削除）
+**Last Updated**: 2026-05-15  
+**Status**: 🚀 フロントエンド主要画面・Docker化完成（本番環境向けセキュリティ強化が次のステップ）
